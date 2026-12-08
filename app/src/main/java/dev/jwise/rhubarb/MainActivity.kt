@@ -100,6 +100,7 @@ private fun AppNav(deepLink: MutableStateFlow<Pair<String, String>?>) {
     val wide = cfg.screenWidthDp >= 700 && cfg.screenHeightDp >= 600
     var selSession by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var selBlock by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var showSidebar by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
     fun openPane(s: String, b: String, builder: androidx.navigation.NavOptionsBuilder.() -> Unit = {}) {
         if (wide) {
             selSession = s; selBlock = b
@@ -183,12 +184,24 @@ private fun AppNav(deepLink: MutableStateFlow<Pair<String, String>?>) {
             }
             if (!wide) home()
             else androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxSize()) {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.width(400.dp).fillMaxHeight()) { home() }
-                androidx.compose.material3.VerticalDivider()
+                val s = selSession; val b = selBlock
+                val panelVisible = showSidebar || s == null || b == null
+                if (panelVisible) {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.width(400.dp).fillMaxHeight()) { home() }
+                    androidx.compose.material3.VerticalDivider()
+                }
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f).fillMaxHeight()) {
-                    val s = selSession; val b = selBlock
                     if (s != null && b != null) androidx.compose.runtime.key(b) {
-                        TerminalScreen(sessionId = s, blockId = b, onBack = { selSession = null; selBlock = null })
+                        TerminalScreen(
+                            sessionId = s,
+                            blockId = b,
+                            onBack = {
+                                if (!showSidebar) showSidebar = true
+                                else { selSession = null; selBlock = null }
+                            },
+                            sidebarVisible = panelVisible,
+                            onToggleSidebar = { showSidebar = !panelVisible },
+                        )
                     } else EmptyDetail()
                 }
             }

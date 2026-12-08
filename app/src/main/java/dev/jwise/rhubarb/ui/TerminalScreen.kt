@@ -97,7 +97,13 @@ private class Bridge(
 @SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun TerminalScreen(sessionId: String, blockId: String, onBack: () -> Unit) {
+fun TerminalScreen(
+    sessionId: String,
+    blockId: String,
+    onBack: () -> Unit,
+    sidebarVisible: Boolean? = null,
+    onToggleSidebar: (() -> Unit)? = null,
+) {
     val app = RexApp.instance
     val hub by app.hub.collectAsState()
     val h = hub ?: run { Text("Not connected"); return }
@@ -500,7 +506,18 @@ fun TerminalScreen(sessionId: String, blockId: String, onBack: () -> Unit) {
                     containerColor = termBg, scrolledContainerColor = termBg, titleContentColor = termFg,
                     navigationIconContentColor = termFg, actionIconContentColor = termFg,
                 ),
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Sym.ArrowBack, "Back") } },
+                navigationIcon = {
+                    if (onToggleSidebar != null && sidebarVisible != null) {
+                        IconButton(onClick = onToggleSidebar) {
+                            Icon(
+                                if (sidebarVisible) Sym.ArrowBack else Sym.ChevronRight,
+                                if (sidebarVisible) "Hide sidebar" else "Show sidebar",
+                            )
+                        }
+                    } else {
+                        IconButton(onClick = onBack) { Icon(Sym.ArrowBack, "Back") }
+                    }
+                },
                 title = {
                     Column {
                         val paneLabel = window?.blocks?.takeIf { it.size > 1 }?.firstOrNull { it.blockId == blockId }?.label
